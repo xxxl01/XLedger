@@ -42,6 +42,7 @@ import com.xdl.xledger.ui.theme.xledgerColors
 fun SettingsScreen(
     onOpenLlmSettings: () -> Unit,
     onOpenOffsets: () -> Unit,
+    onOpenExportCsv: () -> Unit,
     dataTransferViewModel: DataTransferViewModel = viewModel(factory = DataTransferViewModel.Factory),
 ) {
     val colors = MaterialTheme.xledgerColors
@@ -99,6 +100,11 @@ fun SettingsScreen(
                 title = "抵消记录",
                 description = "查看用收入抵消支出的历史记录",
                 onClick = onOpenOffsets,
+            )
+            SettingsItem(
+                title = "导出账单（CSV）",
+                description = "按日期范围导出为表格文件，可保存或发送",
+                onClick = onOpenExportCsv,
             )
             SettingsItem(
                 title = "数据导入导出",

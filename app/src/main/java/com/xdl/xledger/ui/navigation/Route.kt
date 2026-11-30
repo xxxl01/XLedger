@@ -37,6 +37,9 @@ object Route {
     /** 抵消记录页（全屏子页）。 */
     const val OFFSETS = "offsets"
 
+    /** 导出账单页（全屏子页）。 */
+    const val EXPORT_CSV = "export_csv"
+
     /** 交易编辑页（全屏子页，带交易 id 参数）。 */
     const val EDIT_TRANSACTION = "edit_transaction?transactionId={transactionId}"
 

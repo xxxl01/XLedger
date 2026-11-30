@@ -26,6 +26,7 @@ import com.xdl.xledger.ui.home.HomeScreen
 import com.xdl.xledger.ui.import.UploadScreen
 import com.xdl.xledger.ui.offsets.OffsetsScreen
 import com.xdl.xledger.ui.savings.SavingsScreen
+import com.xdl.xledger.ui.settings.ExportCsvScreen
 import com.xdl.xledger.ui.settings.LlmSettingsScreen
 import com.xdl.xledger.ui.settings.SettingsScreen
 import com.xdl.xledger.ui.stats.CategoryTransactionsScreen
@@ -54,6 +55,7 @@ fun XLedgerNavGraph() {
                 onOpenCategories = { navController.navigate(Route.CATEGORIES) },
                 onOpenLlmSettings = { navController.navigate(Route.LLM_SETTINGS) },
                 onOpenOffsets = { navController.navigate(Route.OFFSETS) },
+                onOpenExportCsv = { navController.navigate(Route.EXPORT_CSV) },
                 onOpenTransactionEdit = { transactionId ->
                     navController.navigate(Route.editTransaction(transactionId))
                 },
@@ -80,6 +82,10 @@ fun XLedgerNavGraph() {
 
         composable(Route.OFFSETS) {
             OffsetsScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(Route.EXPORT_CSV) {
+            ExportCsvScreen(onBack = { navController.popBackStack() })
         }
 
         composable(
@@ -169,6 +175,7 @@ private fun MainTabScaffold(
     onOpenCategories: () -> Unit,
     onOpenLlmSettings: () -> Unit,
     onOpenOffsets: () -> Unit,
+    onOpenExportCsv: () -> Unit,
     onOpenTransactionEdit: (Int) -> Unit,
     onOpenMonthlyCategoryStats: (year: Int, month: Int) -> Unit,
     onOpenTopExpenses: (year: Int, month: Int) -> Unit,
@@ -231,6 +238,7 @@ private fun MainTabScaffold(
                 SettingsScreen(
                     onOpenLlmSettings = onOpenLlmSettings,
                     onOpenOffsets = onOpenOffsets,
+                    onOpenExportCsv = onOpenExportCsv,
                 )
             }
         }
