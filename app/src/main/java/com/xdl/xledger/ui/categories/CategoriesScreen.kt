@@ -69,6 +69,7 @@ fun CategoriesScreen(
     var addingChildFor by remember { mutableStateOf<Int?>(null) }
     var childName by remember { mutableStateOf("") }
     var pendingDelete by remember { mutableStateOf<CategoryEntity?>(null) }
+    var pendingRename by remember { mutableStateOf<CategoryEntity?>(null) }
 
     LaunchedEffect(message) {
         val text = message ?: return@LaunchedEffect
@@ -185,6 +186,7 @@ fun CategoriesScreen(
                                             addingChildFor = parent.categoryId
                                             childName = ""
                                         },
+                                        onRename = { pendingRename = parent },
                                         onDelete = { pendingDelete = parent },
                                     )
                                 }
@@ -194,6 +196,7 @@ fun CategoriesScreen(
                                             ChildRow(
                                                 category = child,
                                                 enabled = !isSaving,
+                                                onRename = { pendingRename = child },
                                                 onDelete = { pendingDelete = child },
                                             )
                                         }
@@ -223,6 +226,15 @@ fun CategoriesScreen(
                 }
             }
         }
+    }
+
+    pendingRename?.let { category ->
+        RenameDialog(
+            category = category,
+            enabled = !isSaving,
+            onConfirm = { name -> viewModel.renameCategory(category.categoryId, name) },
+            onDismiss = { pendingRename = null },
+        )
     }
 
     pendingDelete?.let { category ->
@@ -327,6 +339,7 @@ private fun ParentRow(
     enabled: Boolean,
     onToggle: (Int) -> Unit,
     onAddChild: () -> Unit,
+    onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val colors = MaterialTheme.xledgerColors
@@ -364,6 +377,15 @@ private fun ParentRow(
             )
         }
         Icon(
+            painter = painterResource(LucideR.drawable.lucide_ic_pencil),
+            contentDescription = "重命名",
+            tint = colors.textSecondary,
+            modifier = Modifier
+                .clickable(enabled = enabled, onClick = onRename)
+                .padding(6.dp)
+                .size(18.dp),
+        )
+        Icon(
             painter = painterResource(LucideR.drawable.lucide_ic_plus),
             contentDescription = "添加子分类",
             tint = colors.accent,
@@ -384,11 +406,12 @@ private fun ParentRow(
     }
 }
 
-/** 二级分类行：缩进展示 + 删除。 */
+/** 二级分类行：缩进展示 + 重命名 + 删除。 */
 @Composable
 private fun ChildRow(
     category: CategoryEntity,
     enabled: Boolean,
+    onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val colors = MaterialTheme.xledgerColors
@@ -406,6 +429,15 @@ private fun ChildRow(
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textPrimary,
             modifier = Modifier.weight(1f),
+        )
+        Icon(
+            painter = painterResource(LucideR.drawable.lucide_ic_pencil),
+            contentDescription = "重命名",
+            tint = colors.textSecondary,
+            modifier = Modifier
+                .clickable(enabled = enabled, onClick = onRename)
+                .padding(6.dp)
+                .size(18.dp),
         )
         Icon(
             painter = painterResource(LucideR.drawable.lucide_ic_trash_2),
@@ -496,4 +528,50 @@ private fun EmptyHint(text: String, modifier: Modifier = Modifier) {
             color = colors.textSecondary,
         )
     }
+}
+
+/** 重命名弹窗：失败（空名 / 同级重名）时错误提示留在弹窗里，不关闭。 */
+@Composable
+private fun RenameDialog(
+    category: CategoryEntity,
+    enabled: Boolean,
+    onConfirm: suspend (String) -> String?,
+    onDismiss: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var name by remember(category.categoryId) { mutableStateOf(category.categoryName) }
+    var error by remember(category.categoryId) { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("重命名分类") },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = {
+                    name = it
+                    error = null
+                },
+                singleLine = true,
+                enabled = enabled,
+                isError = error != null,
+                supportingText = error?.let { message -> { Text(message) } },
+                shape = RoundedCornerShape(8.dp),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                enabled = enabled,
+                onClick = {
+                    scope.launch {
+                        val result = onConfirm(name)
+                        if (result == null) onDismiss() else error = result
+                    }
+                },
+            ) { Text("确定") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
 }

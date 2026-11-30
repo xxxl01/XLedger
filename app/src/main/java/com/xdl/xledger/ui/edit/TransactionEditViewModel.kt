@@ -47,6 +47,8 @@ data class OffsetPickerState(
 
 /** 交易编辑页 UI 状态。 */
 data class TransactionEditUiState(
+    /** 新增模式：没有对应的已存在记录，保存即创建，没有删除与抵消。 */
+    val isNew: Boolean = false,
     val isLoading: Boolean = true,
     val loadError: String? = null,
     val description: String = "",
@@ -64,7 +66,7 @@ data class TransactionEditUiState(
 )
 
 /**
- * 单条交易的全屏编辑页 ViewModel。
+ * 单条交易的全屏编辑页 ViewModel；[transactionId] 为 [NEW_TRANSACTION_ID] 时是手动新增记录。
  *
  * 独立于 [com.xdl.xledger.ui.home.HomeViewModel]，按 [transactionId] 加载记录与分类；
  * 抵消入口只在这里，抵消相关状态与方法也一并放在这里。
@@ -75,7 +77,9 @@ class TransactionEditViewModel(
     private val categoryRepository: CategoryRepository,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(TransactionEditUiState())
+    private val isNew = transactionId == NEW_TRANSACTION_ID
+
+    private val _uiState = MutableStateFlow(TransactionEditUiState(isNew = isNew))
     val uiState: StateFlow<TransactionEditUiState> = _uiState.asStateFlow()
 
     init {
@@ -87,9 +91,14 @@ class TransactionEditViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, loadError = null) }
             try {
+                val categories = categoryRepository.getAll()
+                if (isNew) {
+                    // 新增：表单保持默认值（支出、当前时间），只需要分类列表
+                    _uiState.update { it.copy(isLoading = false, categories = categories) }
+                    return@launch
+                }
                 val transaction = transactionRepository.getById(transactionId)
                     ?: error("记录不存在或已被删除")
-                val categories = categoryRepository.getAll()
                 val occurredAt = DateTimeFormat.parseToLocal(transaction.occurredAt)
                     ?.toLocalDateTime() ?: LocalDateTime.now()
                 _uiState.update {
@@ -158,18 +167,33 @@ class TransactionEditViewModel(
         _uiState.update { it.copy(isSaving = true, message = null) }
         viewModelScope.launch {
             try {
-                transactionRepository.updateTransaction(
-                    transactionId,
-                    TransactionRepository.TransactionPatch(
-                        description = state.description.trim().ifEmpty { null },
-                        amount = "%.2f".format(amount),
-                        occurredAt = TimeFormat.toIsoString(
-                            state.occurredAt.atZone(ZoneId.systemDefault()).toInstant(),
-                        ),
-                        transactionType = state.transactionType,
-                        categoryId = state.categoryId,
-                    ),
+                val description = state.description.trim().ifEmpty { null }
+                val amountText = "%.2f".format(amount)
+                val occurredAt = TimeFormat.toIsoString(
+                    state.occurredAt.atZone(ZoneId.systemDefault()).toInstant(),
                 )
+                if (isNew) {
+                    transactionRepository.createTransaction(
+                        TransactionRepository.CreateTransactionInput(
+                            transactionType = state.transactionType,
+                            amount = amountText,
+                            occurredAt = occurredAt,
+                            description = description,
+                            categoryId = state.categoryId,
+                        ),
+                    )
+                } else {
+                    transactionRepository.updateTransaction(
+                        transactionId,
+                        TransactionRepository.TransactionPatch(
+                            description = description,
+                            amount = amountText,
+                            occurredAt = occurredAt,
+                            transactionType = state.transactionType,
+                            categoryId = state.categoryId,
+                        ),
+                    )
+                }
                 _uiState.update { it.copy(isSaving = false, saved = true) }
             } catch (error: Exception) {
                 Log.w(TAG, "保存交易失败", error)
@@ -317,6 +341,9 @@ class TransactionEditViewModel(
 
     companion object {
         private const val TAG = "TransactionEditViewModel"
+
+        /** 传给编辑页的“新增记录”标记：数据库自增 id 从 1 开始，0 不会对应任何记录。 */
+        const val NEW_TRANSACTION_ID = 0
 
         fun factory(transactionId: Int): ViewModelProvider.Factory = viewModelFactory {
             initializer {

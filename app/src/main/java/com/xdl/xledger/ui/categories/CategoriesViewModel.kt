@@ -100,6 +100,36 @@ class CategoriesViewModel(
         }
     }
 
+    /**
+     * 重命名分类：同级下不允许重名（自己除外）。
+     * 交易按分类 id 关联，改名后所有页面自动显示新名称。
+     *
+     * @return 成功返回 null，否则返回错误提示（由弹窗行内展示）。
+     */
+    suspend fun renameCategory(categoryId: Int, name: String): String? {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return "分类名称不能为空"
+        val category = _uiState.value.categories.firstOrNull { it.categoryId == categoryId }
+            ?: return "分类不存在或已被删除"
+        if (category.categoryName == trimmed) return null
+        val duplicated = _uiState.value.categories.any {
+            it.categoryId != categoryId && it.parentId == category.parentId && it.categoryName == trimmed
+        }
+        if (duplicated) return "同级下已存在同名分类"
+
+        _isSaving.value = true
+        return try {
+            categoryRepository.rename(categoryId, trimmed)
+            loadCategories()
+            null
+        } catch (error: Exception) {
+            Log.w(TAG, "重命名分类失败", error)
+            error.message ?: "无法重命名分类"
+        } finally {
+            _isSaving.value = false
+        }
+    }
+
     /** 删除分类并自动解除相关交易关联（一级分类连同二级一起删除）。 */
     suspend fun deleteCategory(categoryId: Int) {
         try {

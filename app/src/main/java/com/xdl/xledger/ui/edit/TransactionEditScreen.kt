@@ -77,7 +77,10 @@ fun TransactionEditScreen(
         if (uiState.saved || uiState.deleted) onBack()
     }
 
-    SubPageScaffold(title = "编辑记录", onBack = onBack) { innerPadding ->
+    SubPageScaffold(
+        title = if (transactionId == TransactionEditViewModel.NEW_TRANSACTION_ID) "新增记录" else "编辑记录",
+        onBack = onBack,
+    ) { innerPadding ->
         val colors = MaterialTheme.xledgerColors
         when {
             uiState.isLoading -> {
@@ -329,7 +332,8 @@ private fun TransactionEditContent(
             }
 
             // 收入且仍有剩余金额时，可以选一笔支出来抵消
-            if (state.transactionType == TransactionEntity.TYPE_INCOME &&
+            if (!state.isNew &&
+                state.transactionType == TransactionEntity.TYPE_INCOME &&
                 MoneyFormat.toCents(state.amount) > 0
             ) {
                 InlineButton(
@@ -364,15 +368,17 @@ private fun TransactionEditContent(
                 onClick = onSave,
                 modifier = Modifier.weight(1f),
             )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .border(1.dp, colors.expenseBorder, RoundedCornerShape(8.dp))
-                    .clickable(enabled = !state.isSaving) { pendingDelete = true }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = "删除", fontWeight = FontWeight.Bold, color = colors.expense)
+            if (!state.isNew) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .border(1.dp, colors.expenseBorder, RoundedCornerShape(8.dp))
+                        .clickable(enabled = !state.isSaving) { pendingDelete = true }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(text = "删除", fontWeight = FontWeight.Bold, color = colors.expense)
+                }
             }
         }
     }

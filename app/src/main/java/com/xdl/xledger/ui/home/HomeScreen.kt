@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +46,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.composables.icons.lucide.R as LucideR
 import com.xdl.xledger.data.db.entity.CategoryEntity
 import com.xdl.xledger.data.db.entity.TransactionEntity
+import com.xdl.xledger.ui.edit.TransactionEditViewModel
 import com.xdl.xledger.ui.theme.xledgerColors
 import com.xdl.xledger.util.DateTimeFormat
 import com.xdl.xledger.util.MoneyFormat
@@ -154,10 +156,10 @@ private fun HomeContent(
         filteredTransactions.groupBy { DateTimeFormat.formatDateKey(it.occurredAt) }
     }
 
+    Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
             .padding(horizontal = 14.dp),
     ) {
         HomeHeader(
@@ -215,6 +217,22 @@ private fun HomeContent(
                 )
             }
         }
+    }
+
+    // 手动新增一条记录
+    FloatingActionButton(
+        onClick = { onOpenEdit(TransactionEditViewModel.NEW_TRANSACTION_ID) },
+        containerColor = colors.textPrimary,
+        contentColor = colors.card,
+        modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .padding(end = 16.dp, bottom = 16.dp),
+    ) {
+        Icon(
+            painter = painterResource(LucideR.drawable.lucide_ic_plus),
+            contentDescription = "新增记录",
+        )
+    }
     }
 }
 
@@ -430,7 +448,7 @@ private fun TransactionList(
 
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         groupedByDay.forEach { (day, dayTransactions) ->
